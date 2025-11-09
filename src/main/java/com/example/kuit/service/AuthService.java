@@ -3,6 +3,7 @@ package com.example.kuit.service;
 import com.example.kuit.dto.response.LoginResponse;
 import com.example.kuit.dto.response.ReissueResponse;
 import com.example.kuit.jwt.JwtUtil;
+import com.example.kuit.model.RefreshToken;
 import com.example.kuit.model.Role;
 import com.example.kuit.model.User;
 import com.example.kuit.repository.RefreshTokenRepository;
@@ -26,9 +27,12 @@ public class AuthService {
             throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
         }
 
+        refreshTokenRepository.deleteByUsername(username);
         String accessToken = jwtUtil.generateAccessToken(username, user.role().name());
+        String refreshToken = jwtUtil.generateRefreshToken(username, user.role().name());
+        refreshTokenRepository.save(new RefreshToken(username, refreshToken, jwtUtil.getExpiration(refreshToken)));
 
-        return LoginResponse.of(accessToken);
+        return LoginResponse.of(accessToken, refreshToken);
     }
 
     public ReissueResponse reissue(String username, Role role, String refreshToken) {
