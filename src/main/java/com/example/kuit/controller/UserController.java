@@ -41,9 +41,6 @@ public class UserController {
      */
     @GetMapping("/admin")
     public ResponseEntity<AdminResponse> admin(HttpServletRequest request) {
-        if(!request.getAttribute("role").equals(Role.ROLE_ADMIN)){
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access 가 거부되었습니다.");
-        }
         return ResponseEntity.ok(AdminResponse.ok());
     }
 
