@@ -11,6 +11,8 @@ import com.example.kuit.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -37,12 +39,21 @@ public class AuthService {
 
     public ReissueResponse reissue(String username, Role role, String refreshToken) {
         // TODO: DB에 RefreshToken 존재 여부 확인 - refreshTokenRepository.findByUsername 메서드 활용
-
+        Optional<RefreshToken> restoredToken = refreshTokenRepository.findByUsername(username);
+        if (restoredToken.isEmpty()) {
+            throw new IllegalArgumentException("서버에 Refresh 토큰이 존재하지 않습니다.");
+        }
         // TODO: DB에 저장되어있는 토큰의 만료 여부 검사 - refresh
-
+        if(restoredToken.get().isExpired()){
+            throw new IllegalArgumentException("Refresh 토큰이 만료되었습니다.");
+        }
         // TODO: DB에 저장되어있는 토큰과 요청으로 받은 토큰의 동일 여부 검사
-
+        if(!restoredToken.get().token().equals(refreshToken)){
+            throw new IllegalArgumentException("Refresh 토큰이 일치하지 않습니다.");
+        }
         // TODO: AccessToken 재발급
-        return ReissueResponse.of("accessToken");
+        String accessToken = jwtUtil.generateAccessToken(username, role.name());
+
+        return ReissueResponse.of(accessToken);
     }
 }
