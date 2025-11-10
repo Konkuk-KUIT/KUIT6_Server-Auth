@@ -45,7 +45,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         return true;
     }
 
-    private String extractBearer(HttpServletRequest request) {
+    public String extractBearer(HttpServletRequest request) {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
 
         if (!StringUtils.hasText(header) || !header.startsWith("Bearer ")) {
