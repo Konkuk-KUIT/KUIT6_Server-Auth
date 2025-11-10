@@ -54,6 +54,10 @@ public class AuthService {
         // TODO: AccessToken 재발급
         String accessToken = jwtUtil.generateAccessToken(username, role.name());
 
-        return ReissueResponse.of(accessToken);
+        refreshTokenRepository.deleteByUsername(username);
+        String newRefreshToken = jwtUtil.generateRefreshToken(username, role.name());
+        refreshTokenRepository.save(new RefreshToken(username, newRefreshToken, jwtUtil.getExpiration(newRefreshToken)));
+
+        return ReissueResponse.of(accessToken, newRefreshToken);
     }
 }
