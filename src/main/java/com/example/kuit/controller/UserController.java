@@ -22,11 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 @RequestMapping("/api/users")
 public class UserController {
-
-    private final JwtUtil jwtUtil;
     private final UserService userService;
-    private final AuthInterceptor authInterceptor;
-
     // GET /api/users/me  - 나의 프로필 조회 API (인가 불필요)
     /**
      * 요청 형식
@@ -45,6 +41,9 @@ public class UserController {
      */
     @GetMapping("/admin")
     public ResponseEntity<AdminResponse> admin(HttpServletRequest request) {
+        if(!request.getAttribute("role").equals(Role.ROLE_ADMIN)){
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access 가 거부되었습니다.");
+        }
         return ResponseEntity.ok(AdminResponse.ok());
     }
 
