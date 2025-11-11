@@ -54,14 +54,31 @@ public class UserController {
     @GetMapping("/admin")
     public ResponseEntity<AdminResponse> admin(HttpServletRequest request) {
         // TODO: 토큰 추출 - extractBearer 메서드 활용
+        final String authorization = request.getHeader("Authorization");
+        final String token = jwtUtil.extractBearer(authorization);
+        if (token == null || token.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "빈 토큰이거나 누락되었습니다.");
+        }
 
         // TODO: 토큰 유효성 검사 - jwtUtil.validate 메서드 활용
+        if (!jwtUtil.validate(token)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다.");
+        }
 
         // TODO: 토큰 타입 검사 - jwtUtil.getTokenType 메서드 활용
-
+        TokenType tokenType = jwtUtil.getTokenType(token);
+        if (tokenType != TokenType.ACCESS) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access 토큰이 아닙니다.");
+        }
         // TODO: 토큰으로부터 유저 Role 추출 - jwtUtil.getRole 메서드 활용
-
+        Role role = jwtUtil.getRole(token); // 예: ROLE_USER, ROLE_ADMIN 등
+        if (role == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "권한 정보를 찾을 수 없습니다.");
+        }
         // TODO: 관리자 권한 검사 - 토큰으로부터 추출한 Role 이 Role.ROLE_ADMIN 과 동일한지 검증
+        if (role != Role.ROLE_ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자만 접근 가능합니다.");
+        }
 
         return ResponseEntity.ok(AdminResponse.ok());
     }
