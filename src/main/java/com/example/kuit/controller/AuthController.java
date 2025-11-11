@@ -52,11 +52,22 @@ public class AuthController {
     @PostMapping("/reissue")
     public ResponseEntity<ReissueResponse> reissue(@RequestBody ReissueRequest request) {
         // TODO: 토큰 유효성 검사 - jwtUtil.validate 메서드 활용
+        boolean valid = jwtUtil.validate(refreshToken);
+        if (!valid) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "유효하지 않은 RefreshToken입니다.");
+        }
 
         // TODO: 토큰 타입 검사 - jwtUtil.getTokenType 메서드 활용
+        TokenType tokenType = jwtUtil.getTokenType(refreshToken);
+        if (tokenType != TokenType.REFRESH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "토큰 타입이 REFRESH가 아닙니다.");
+        }
+
+        String username = jwtUtil.getUsername(refreshToken);
+        Role role = jwtUtil.getRole(refreshToken);
 
         // TODO: reissue API 완성 - Role.ROLE_USER 는 임시값이므로 토큰으로부터 추출해서 넘겨주어야합니다.
-        ReissueResponse response = authService.reissue("토큰에서 추출한 username 넘기기", Role.ROLE_USER, request.refreshToken());
+        ReissueResponse response = authService.reissue(username, role, refreshToken);
 
         return ResponseEntity.ok(response);
     }
