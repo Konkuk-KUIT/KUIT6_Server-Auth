@@ -46,10 +46,7 @@ public class UserController {
     @GetMapping("/admin")
     public ResponseEntity<AdminResponse> admin(HttpServletRequest request) {
         // TODO: 토큰 추출 - extractBearer 메서드 활용
-        Role userRole = (Role) request.getAttribute("role");
-        if(userRole == null||userRole != Role.ROLE_ADMIN) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "관리자만 접근 가능.");
-        }
+
         return ResponseEntity.ok(AdminResponse.ok());
     }
 
