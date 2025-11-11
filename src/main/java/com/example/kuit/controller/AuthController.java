@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final JwtUtil jwtUtil;
 
     // POST /api/auth/login  - 로그인 API
     /**
@@ -51,15 +52,16 @@ public class AuthController {
      */
     @PostMapping("/reissue")
     public ResponseEntity<ReissueResponse> reissue(@RequestBody ReissueRequest request) {
+
+        final String refreshToken = request.refreshToken();
+
         // TODO: 토큰 유효성 검사 - jwtUtil.validate 메서드 활용
-        boolean valid = jwtUtil.validate(refreshToken);
-        if (!valid) {
+        if (!jwtUtil.validate(refreshToken)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "유효하지 않은 RefreshToken입니다.");
         }
 
         // TODO: 토큰 타입 검사 - jwtUtil.getTokenType 메서드 활용
-        TokenType tokenType = jwtUtil.getTokenType(refreshToken);
-        if (tokenType != TokenType.REFRESH) {
+        if (jwtUtil.getTokenType(refreshToken) != TokenType.REFRESH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "토큰 타입이 REFRESH가 아닙니다.");
         }
 
