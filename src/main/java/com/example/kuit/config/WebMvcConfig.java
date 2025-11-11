@@ -18,11 +18,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/auth/**","/api/auth/login",
+                .excludePathPatterns("/api/auth/login",
                         "/api/auth/reissue",
-                        "/error");
+                        "/error","/swagger-ui/**", "/v3/api-docs/**");
 
         registry.addInterceptor(adminInterceptor)
-                .addPathPatterns("/api/users/admin");
+                .addPathPatterns("/api/users/admin","/api/admin/**");
     }
 }
