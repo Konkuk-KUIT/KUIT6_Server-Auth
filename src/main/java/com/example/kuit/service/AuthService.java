@@ -26,7 +26,14 @@ public class AuthService {
             throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
         }
 
+        //이전 RefreshToken 제거
+        refreshTokenRepository.deleteByUsername(username);
+
         String accessToken = jwtUtil.generateAccessToken(username, user.role().name());
+        String refreshToken = jwtUtil.generateRefreshToken(username);
+
+        RefreshToken entity = RefreshToken.of(username, refreshToken);
+        refreshTokenRepository.save(entity);
 
         return LoginResponse.of(accessToken);
     }
