@@ -18,6 +18,28 @@ public class AdminInterceptor implements HandlerInterceptor {
      */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        // AuthInterceptor가 넣어준 인증 결과 사용
+        Object roleAttr = request.getAttribute("role");
+
+        // 인증 자체가 안 된 경우(토큰 없음/유효X 등) — 안전하게 401 처리
+        if (roleAttr == null) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // 401
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"message\":\"인증이 필요합니다.\"}");
+            return false;
+        }
+
+        // 관리자 권한만 통과
+        Role role = (Role) roleAttr;
+        if (role != Role.ROLE_ADMIN) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN); // 403
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"message\":\"관리자 권한이 필요합니다.\"}");
+            return false;
+        }
+
+
+
         return true;
     }
 }
