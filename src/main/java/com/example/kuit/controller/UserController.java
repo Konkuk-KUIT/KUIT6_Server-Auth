@@ -3,6 +3,7 @@ package com.example.kuit.controller;
 import com.example.kuit.dto.response.AdminResponse;
 import com.example.kuit.dto.response.ProfileResponse;
 import com.example.kuit.jwt.JwtUtil;
+import com.example.kuit.model.Role;
 import com.example.kuit.model.TokenType;
 import com.example.kuit.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,6 +42,7 @@ public class UserController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access Token 이 필요합니다.");
         }
 
+        // JWT 토큰 속 사용자 id를 기반으로, 실제 사용자 프로필 정보를 DB에서 찾아서 DTO로 만든다.
         ProfileResponse profile = userService.getProfile(jwtUtil.getUsername(token));
 
         return ResponseEntity.ok(profile);
@@ -52,18 +54,30 @@ public class UserController {
         Authorization 헤더: Bearer <Access Token>
      */
     @GetMapping("/admin")
+        // HTTP 요청 객체를 받아서, AdminResponse라는 응답을 ResponseEntity 형태로 돌려준다, (상태 코드 + 응답 본문 함께)
     public ResponseEntity<AdminResponse> admin(HttpServletRequest request) {
-        // TODO: 토큰 추출 - extractBearer 메서드 활용
+        // Authorization 헤더에서 Bearer 토큰(JWT) 꺼냄.
+        String token = extractBearer(request);
 
-        // TODO: 토큰 유효성 검사 - jwtUtil.validate 메서드 활용
+        // 토큰 유효성 검사
+        if(!jwtUtil.validate(token)){
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다.");
+        }
+        // 토큰 타입 검사 : 종류가 ACCESS인지 확인..
+        if(jwtUtil.getTokenType(token) != TokenType.ACCESS){
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access Token 이 필요합니다.");
+        }
 
-        // TODO: 토큰 타입 검사 - jwtUtil.getTokenType 메서드 활용
+        // 토큰의 payload에서 사용자의 권한(Role) 정보를 꺼낸다
+        Role role = jwtUtil.getRole(token);
 
-        // TODO: 토큰으로부터 유저 Role 추출 - jwtUtil.getRole 메서드 활용
-
-        // TODO: 관리자 권한 검사 - 토큰으로부터 추출한 Role 이 Role.ROLE_ADMIN 과 동일한지 검증
+        // 관리자 권한 검사 - 토큰으로부터 추출한 Role 이 Role.ROLE_ADMIN 과 동일한지 검증
+        if (role != Role.ROLE_ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자 권한 없음.");
+        }
 
         return ResponseEntity.ok(AdminResponse.ok());
+
     }
 
     // 헤더로부터 토큰 추출
