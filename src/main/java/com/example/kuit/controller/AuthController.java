@@ -3,11 +3,15 @@ import com.example.kuit.dto.request.LoginRequest;
 import com.example.kuit.dto.request.ReissueRequest;
 import com.example.kuit.dto.response.LoginResponse;
 import com.example.kuit.dto.response.ReissueResponse;
+import com.example.kuit.jwt.JwtUtil;
 import com.example.kuit.model.Role;
+import com.example.kuit.model.TokenType;
 import com.example.kuit.service.AuthService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequiredArgsConstructor
@@ -15,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final JwtUtil jwtUtil;
 
     // POST /api/auth/login  - 로그인 API
     /**
@@ -33,8 +38,6 @@ public class AuthController {
      */
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
-
-        // TODO: 로그인 성공시 RefreshToken 까지 발급해보기
         LoginResponse response = authService.login(request.username(), request.password());
 
         return ResponseEntity.ok(response);
@@ -51,12 +54,25 @@ public class AuthController {
      */
     @PostMapping("/reissue")
     public ResponseEntity<ReissueResponse> reissue(@RequestBody ReissueRequest request) {
-        // TODO: 토큰 유효성 검사 - jwtUtil.validate 메서드 활용
+        String token = request.refreshToken();
 
-        // TODO: 토큰 타입 검사 - jwtUtil.getTokenType 메서드 활용
+        if (!jwtUtil.validate(token)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다.");
+        }
 
-        // TODO: reissue API 완성 - Role.ROLE_USER 는 임시값이므로 토큰으로부터 추출해서 넘겨주어야합니다.
-        ReissueResponse response = authService.reissue("토큰에서 추출한 username 넘기기", Role.ROLE_USER, request.refreshToken());
+        if (jwtUtil.getTokenType(token) != TokenType.REFRESH) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh Token 이 필요합니다.");
+        }
+
+        Role role = jwtUtil.getRole(token);
+        if (role == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "토큰에서 역할(Role)을 추출할 수 없습니다.");
+        }
+        String username = jwtUtil.getUsername(token);
+        if( username == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "토큰에서 사용자 이름(Username)을 추출할 수 없습니다.");
+        }
+        ReissueResponse response = authService.reissue(username, role, request.refreshToken());
 
         return ResponseEntity.ok(response);
     }
