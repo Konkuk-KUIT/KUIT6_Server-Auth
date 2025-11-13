@@ -1,13 +1,10 @@
 package com.example.kuit.auth;
 
-import ch.qos.logback.core.util.StringUtil;
 import com.example.kuit.jwt.JwtUtil;
 import com.example.kuit.model.TokenType;
-import jakarta.security.auth.message.AuthException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.apache.tomcat.util.http.parser.Authorization;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
