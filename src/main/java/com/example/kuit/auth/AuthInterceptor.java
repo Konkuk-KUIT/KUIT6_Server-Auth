@@ -1,11 +1,15 @@
 package com.example.kuit.auth;
 
 import com.example.kuit.jwt.JwtUtil;
+import com.example.kuit.model.Role;
+import com.example.kuit.model.TokenType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+
+import java.io.IOException;
 
 @Component
 @RequiredArgsConstructor
@@ -26,6 +30,36 @@ public class AuthInterceptor implements HandlerInterceptor {
      */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        //Authorization 헤더에서 Bearer 토큰 추출
+        String authHeader = request.getHeader("Authorization");
+        String token = jwtUtil.extractBearer(request);
+        if (token == null || token.isBlank()) {
+            return unauthorized(response, "토큰이 없습니다.");
+        }
+
+        //유효성 검사
+        if (!jwtUtil.validate(token)) {
+            return unauthorized(response, "유효하지 않은 토큰입니다.");
+        }
+        //타입확인
+        if (jwtUtil.getTokenType(token) != TokenType.ACCESS) {
+            return unauthorized(response, "Access 토큰이 아닙니다.");
+        }
+
+        //클레임 추출 후 request attribute로 저장
+        String username = jwtUtil.getUsername(token);
+        Role role = jwtUtil.getRole(token);
+        request.setAttribute("username", username);
+        request.setAttribute("role", role);
+
+
         return true;
+    }
+
+    private boolean unauthorized(HttpServletResponse res, String message) throws  IOException {
+        res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        res.setContentType("application/json;charset=UTF-8");
+        res.getWriter().write("{\"message\":\"" + message + "\"}");
+        return false;
     }
 }
