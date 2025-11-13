@@ -3,11 +3,15 @@ import com.example.kuit.dto.request.LoginRequest;
 import com.example.kuit.dto.request.ReissueRequest;
 import com.example.kuit.dto.response.LoginResponse;
 import com.example.kuit.dto.response.ReissueResponse;
+import com.example.kuit.jwt.JwtUtil;
 import com.example.kuit.model.Role;
+import com.example.kuit.model.TokenType;
 import com.example.kuit.service.AuthService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequiredArgsConstructor

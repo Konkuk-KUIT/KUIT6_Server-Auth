@@ -1,5 +1,6 @@
 package com.example.kuit.auth;
 
+import com.example.kuit.model.Role;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;

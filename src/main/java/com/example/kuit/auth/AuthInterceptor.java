@@ -1,11 +1,15 @@
 package com.example.kuit.auth;
 
 import com.example.kuit.jwt.JwtUtil;
+import com.example.kuit.model.Role;
+import com.example.kuit.model.TokenType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+
+import java.io.IOException;
 
 @Component
 @RequiredArgsConstructor
@@ -28,7 +32,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         //Authorization 헤더에서 Bearer 토큰 추출
         String authHeader = request.getHeader("Authorization");
-        String token = jwtUtil.extractBearer(authHeader);
+        String token = jwtUtil.extractBearer(request);
         if (token == null || token.isBlank()) {
             return unauthorized(response, "토큰이 없습니다.");
         }
@@ -52,7 +56,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         return true;
     }
 
-    private boolean unauthorized(HttpServletResponse res, String message) throws IOException {
+    private boolean unauthorized(HttpServletResponse res, String message) throws  IOException {
         res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         res.setContentType("application/json;charset=UTF-8");
         res.getWriter().write("{\"message\":\"" + message + "\"}");
