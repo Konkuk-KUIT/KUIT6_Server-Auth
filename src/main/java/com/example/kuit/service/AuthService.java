@@ -8,7 +8,6 @@ import com.example.kuit.model.Role;
 import com.example.kuit.model.User;
 import com.example.kuit.repository.RefreshTokenRepository;
 import com.example.kuit.repository.UserRepository;
-import io.jsonwebtoken.Jwts;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
