@@ -1,10 +1,14 @@
 package com.example.kuit.auth;
 
+import com.example.kuit.dto.response.ProfileResponse;
 import com.example.kuit.jwt.JwtUtil;
+import com.example.kuit.model.TokenType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 @Component
@@ -13,7 +17,6 @@ public class AuthInterceptor implements HandlerInterceptor {
 
     private final JwtUtil jwtUtil;
 
-    // TODO: 인증 로직을 인터셉터로 분리해보자.
     /**
      * 목적 : 컨트롤러마다 반복되는 인증 코드를 공통 관심사로 분리
      * 해야 할 일
@@ -26,6 +29,17 @@ public class AuthInterceptor implements HandlerInterceptor {
      */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        String token = jwtUtil.extractBearer(request);
+        if (!jwtUtil.validate(token)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다.");
+        }
+        if (jwtUtil.getTokenType(token) != TokenType.ACCESS) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access Token 이 필요합니다.");
+        }
+
+        request.setAttribute("username", jwtUtil.getUsername(token));
+        request.setAttribute("role", jwtUtil.getRole(token));
+
         return true;
     }
 }
