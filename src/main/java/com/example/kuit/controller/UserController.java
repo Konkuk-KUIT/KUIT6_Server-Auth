@@ -32,17 +32,9 @@ public class UserController {
      */
     @GetMapping("/me")
     public ResponseEntity<ProfileResponse> me(HttpServletRequest request) {
-        String token = extractBearer(request);
 
-        if (!jwtUtil.validate(token)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다.");
-        }
-
-        if (jwtUtil.getTokenType(token) != TokenType.ACCESS) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access Token 이 필요합니다.");
-        }
-
-        ProfileResponse profile = userService.getProfile(jwtUtil.getUsername(token));
+        String userName = request.getAttribute("userName").toString();
+        ProfileResponse profile = userService.getProfile(userName);
 
         return ResponseEntity.ok(profile);
     }
@@ -54,36 +46,6 @@ public class UserController {
      */
     @GetMapping("/admin")
     public ResponseEntity<AdminResponse> admin(HttpServletRequest request) {
-        // TODO: 토큰 추출 - extractBearer 메서드 활용
-        String token = extractBearer(request);
-
-        // TODO: 토큰 유효성 검사 - jwtUtil.validate 메서드 활용
-        if (!jwtUtil.validate(token)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다.");
-        }
-
-        // TODO: 토큰 타입 검사 - jwtUtil.getTokenType 메서드 활용
-        if (jwtUtil.getTokenType(token) != TokenType.ACCESS) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access Token 이 필요합니다.");
-        }
-
-        // TODO: 토큰으로부터 유저 Role 추출 - jwtUtil.getRole 메서드 활용
-        Role role = jwtUtil.getRole(token);
-
-        // TODO: 관리자 권한 검사 - 토큰으로부터 추출한 Role 이 Role.ROLE_ADMIN 과 동일한지 검증
-        if (role != Role.ROLE_ADMIN){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "관리자가 아닙니다.");
-        }
         return ResponseEntity.ok(AdminResponse.ok());
-    }
-
-    // 헤더로부터 토큰 추출
-    private String extractBearer(HttpServletRequest request) {
-        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-
-        if (!StringUtils.hasText(header) || !header.startsWith("Bearer ")) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authorization 헤더 전송 형식이 잘못되었습니다.");
-        }
-        return header.substring(7);
     }
 }

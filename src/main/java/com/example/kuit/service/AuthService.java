@@ -31,10 +31,7 @@ public class AuthService {
         }
 
         String accessToken = jwtUtil.generateAccessToken(username, user.role().name());
-        refreshTokenRepository.deleteByUsername(username);
-        String refreshTokenStr = jwtUtil.generateRefreshToken(username, user.role().name());
-        RefreshToken refreshToken = new RefreshToken(username, refreshTokenStr, Instant.now());
-        refreshTokenRepository.save(refreshToken);
+        String refreshTokenStr = generateNewAccessToken(username, user.role().name());
 
         return LoginResponse.of(accessToken, refreshTokenStr);
     }
@@ -53,7 +50,16 @@ public class AuthService {
             throw new IllegalArgumentException("refreshToken 값이 다릅니다.");
         }
 
+        // TODO: RefreshToken 삭제 및 재발급
         // TODO: AccessToken 재발급
-        return ReissueResponse.of(jwtUtil.generateAccessToken(username, String.valueOf(role)));
+        return ReissueResponse.of(jwtUtil.generateAccessToken(username, String.valueOf(role)), generateNewAccessToken(username, String.valueOf(role)));
+    }
+
+    private String generateNewAccessToken(String username, String role) {
+        refreshTokenRepository.deleteByUsername(username);
+        String refreshTokenStr = jwtUtil.generateRefreshToken(username, role);
+        RefreshToken refreshToken = new RefreshToken(username, refreshTokenStr, Instant.now());
+        refreshTokenRepository.save(refreshToken);
+        return refreshTokenStr;
     }
 }
