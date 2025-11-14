@@ -17,7 +17,6 @@ public class AuthInterceptor implements HandlerInterceptor {
 
     private final JwtUtil jwtUtil;
 
-    // TODO: 인증 로직을 인터셉터로 분리해보자.
     /**
      * 목적 : 컨트롤러마다 반복되는 인증 코드를 공통 관심사로 분리
      * 해야 할 일
@@ -37,8 +36,6 @@ public class AuthInterceptor implements HandlerInterceptor {
         if (jwtUtil.getTokenType(token) != TokenType.ACCESS) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access Token 이 필요합니다.");
         }
-        
-        System.out.println("인터셉터 진행중");
 
         request.setAttribute("username", jwtUtil.getUsername(token));
         request.setAttribute("role", jwtUtil.getRole(token));

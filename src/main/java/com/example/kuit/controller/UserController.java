@@ -45,23 +45,6 @@ public class UserController {
      */
     @GetMapping("/admin")
     public ResponseEntity<AdminResponse> admin(HttpServletRequest request) {
-
-        Role role = (Role)request.getAttribute("role");
-        boolean isAdmin = (role == Role.ROLE_ADMIN);
-        if(!isAdmin) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자 권한이 필요합니다.");
-        }
-
         return ResponseEntity.ok(AdminResponse.ok());
-    }
-
-    // 헤더로부터 토큰 추출
-    private String extractBearer(HttpServletRequest request) {
-        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-
-        if (!StringUtils.hasText(header) || !header.startsWith("Bearer ")) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authorization 헤더 전송 형식이 잘못되었습니다.");
-        }
-        return header.substring(7);
     }
 }
