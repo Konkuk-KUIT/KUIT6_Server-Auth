@@ -3,12 +3,17 @@ package com.example.kuit.service;
 import com.example.kuit.dto.response.LoginResponse;
 import com.example.kuit.dto.response.ReissueResponse;
 import com.example.kuit.jwt.JwtUtil;
+import com.example.kuit.model.RefreshToken;
 import com.example.kuit.model.Role;
 import com.example.kuit.model.User;
 import com.example.kuit.repository.RefreshTokenRepository;
 import com.example.kuit.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Instant;
 
 @Service
 @RequiredArgsConstructor
@@ -26,19 +31,41 @@ public class AuthService {
             throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
         }
 
-        String accessToken = jwtUtil.generateAccessToken(username, user.role().name());
+        refreshTokenRepository.deleteByUsername(username);
 
-        return LoginResponse.of(accessToken);
+        String accessToken = jwtUtil.generateAccessToken(username, user.role().name());
+        String refreshToken = jwtUtil.generateRefreshToken(username, user.role().name());
+
+        Instant refreshExp = jwtUtil.getExpiration(refreshToken);
+
+        refreshTokenRepository.save(new RefreshToken(username, refreshToken, refreshExp));
+
+        return LoginResponse.of(accessToken, refreshToken);
     }
 
     public ReissueResponse reissue(String username, Role role, String refreshToken) {
         // TODO: DB에 RefreshToken 존재 여부 확인 - refreshTokenRepository.findByUsername 메서드 활용
+        RefreshToken storedRefreshToken = refreshTokenRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "리프레시 토큰이 존재하지 않습니다."));
 
         // TODO: DB에 저장되어있는 토큰의 만료 여부 검사 - refresh
+        if (storedRefreshToken.isExpired()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "리프레시 토큰이 만료되었습니다.");
+        }
 
         // TODO: DB에 저장되어있는 토큰과 요청으로 받은 토큰의 동일 여부 검사
+        if (!storedRefreshToken.token().equals(refreshToken)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "리프레시 토큰이 일치하지 않습니다.");
+        }
+
+        String newAccessToken = jwtUtil.generateAccessToken(username, role.name());
+        String newRefreshToken = jwtUtil.generateRefreshToken(username, role.name());
+
+        Instant refreshExp = jwtUtil.getExpiration(newRefreshToken);
+
+        refreshTokenRepository.save(new RefreshToken(username, newRefreshToken, refreshExp));
 
         // TODO: AccessToken 재발급
-        return ReissueResponse.of("accessToken");
+        return ReissueResponse.of(newAccessToken, newRefreshToken);
     }
 }
