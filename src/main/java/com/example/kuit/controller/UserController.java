@@ -32,17 +32,8 @@ public class UserController {
      */
     @GetMapping("/me")
     public ResponseEntity<ProfileResponse> me(HttpServletRequest request) {
-        String token = extractBearer(request);
-
-        if (!jwtUtil.validate(token)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다.");
-        }
-
-        if (jwtUtil.getTokenType(token) != TokenType.ACCESS) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access Token 이 필요합니다.");
-        }
-
-        ProfileResponse profile = userService.getProfile(jwtUtil.getUsername(token));
+        String username = request.getAttribute("username").toString();
+        ProfileResponse profile = userService.getProfile(username);
 
         return ResponseEntity.ok(profile);
     }
@@ -54,15 +45,8 @@ public class UserController {
      */
     @GetMapping("/admin")
     public ResponseEntity<AdminResponse> admin(HttpServletRequest request) {
-        String token = extractBearer(request);
 
-        boolean isValid = jwtUtil.validate(token);
-        TokenType tokenType = jwtUtil.getTokenType(token);
-        if(!isValid || tokenType != TokenType.ACCESS) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다.");
-        }
-
-        Role role = jwtUtil.getRole(token);
+        Role role = (Role)request.getAttribute("role");
         boolean isAdmin = (role == Role.ROLE_ADMIN);
         if(!isAdmin) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자 권한이 필요합니다.");

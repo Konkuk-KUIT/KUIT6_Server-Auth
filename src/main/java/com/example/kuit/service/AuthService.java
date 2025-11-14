@@ -32,17 +32,14 @@ public class AuthService {
             throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
         }
 
-        String accessToken = jwtUtil.generateAccessToken(username, user.role().name());
-        String refreshTokenString = jwtUtil.generateRefreshToken(username, user.role().name());
-        RefreshToken refreshToken = new RefreshToken(username, refreshTokenString, Instant.now().plusSeconds(60*60*24));
+        String[] tokens = getTokens(username, user);
 
-        refreshTokenRepository.deleteByUsername(username);
-        refreshTokenRepository.save(refreshToken);
-
-        return LoginResponse.of(accessToken, refreshTokenString);
+        return LoginResponse.of(tokens[0], tokens[1]);
     }
 
     public ReissueResponse reissue(String username, Role role, String refreshToken) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
         Optional<RefreshToken> refreshTokenInDb = refreshTokenRepository.findByUsername(username);
 
         if(refreshTokenInDb.isEmpty()) {
@@ -58,8 +55,20 @@ public class AuthService {
         if(!isSameToken) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "유효하지 않은 리프레시 토큰입니다.");
         }
+        String[] tokens = getTokens(username, user);
 
         // AccessToken 재발급
-        return ReissueResponse.of("accessToken");
+        return ReissueResponse.of(tokens[0], tokens[1]);
+    }
+
+    private String[] getTokens(String username, User user) {
+        String accessToken = jwtUtil.generateAccessToken(username, user.role().name());
+        String refreshTokenString = jwtUtil.generateRefreshToken(username, user.role().name());
+        RefreshToken reissuedRefreshToken = new RefreshToken(username, refreshTokenString, Instant.now().plusSeconds(60*60*24));
+
+        refreshTokenRepository.deleteByUsername(username);
+        refreshTokenRepository.save(reissuedRefreshToken);
+
+        return new String[]{accessToken, refreshTokenString};
     }
 }
