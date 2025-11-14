@@ -1,10 +1,18 @@
 package com.example.kuit.auth;
 
+import com.example.kuit.dto.response.AdminResponse;
 import com.example.kuit.jwt.JwtUtil;
+import com.example.kuit.model.Role;
+import com.example.kuit.model.TokenType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 @Component
@@ -26,6 +34,34 @@ public class AuthInterceptor implements HandlerInterceptor {
      */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        // TODO: 토큰 추출 - extractBearer 메서드 활용
+        String token = extractBearer(request);
+
+        // TODO: 토큰 유효성 검사 - jwtUtil.validate 메서드 활용
+        if (!jwtUtil.validate(token)) {
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "유효하지 않은 토큰입니다.");
+            return false;
+        }
+
+        // TODO: 토큰 타입 검사 - jwtUtil.getTokenType 메서드 활용
+        if (jwtUtil.getTokenType(token) != TokenType.ACCESS) {
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "refreshToken이 필요합니다.");
+            return false;
+        }
+
+        // TODO: 토큰으로부터 유저 Role 추출 - jwtUtil.getRole 메서드 활용
+        Role role = jwtUtil.getRole(token);
+        request.setAttribute("role", role);
+        request.setAttribute("userName", jwtUtil.getUsername(token));
         return true;
+    }
+    // 헤더로부터 토큰 추출
+    private String extractBearer(HttpServletRequest request) {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+
+        if (!StringUtils.hasText(header) || !header.startsWith("Bearer ")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authorization 헤더 전송 형식이 잘못되었습니다.");
+        }
+        return header.substring(7);
     }
 }
