@@ -3,11 +3,19 @@ import com.example.kuit.dto.request.LoginRequest;
 import com.example.kuit.dto.request.ReissueRequest;
 import com.example.kuit.dto.response.LoginResponse;
 import com.example.kuit.dto.response.ReissueResponse;
+import com.example.kuit.jwt.JwtUtil;
+import com.example.kuit.model.RefreshToken;
 import com.example.kuit.model.Role;
+import com.example.kuit.model.TokenType;
 import com.example.kuit.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequiredArgsConstructor
@@ -15,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final JwtUtil jwtUtil;
 
     // POST /api/auth/login  - 로그인 API
     /**
@@ -51,13 +60,32 @@ public class AuthController {
      */
     @PostMapping("/reissue")
     public ResponseEntity<ReissueResponse> reissue(@RequestBody ReissueRequest request) {
+        String refreshToken = request.refreshToken();
         // TODO: 토큰 유효성 검사 - jwtUtil.validate 메서드 활용
-
+        boolean isValidToken = jwtUtil.validate(refreshToken);
         // TODO: 토큰 타입 검사 - jwtUtil.getTokenType 메서드 활용
+        TokenType tokenType = jwtUtil.getTokenType(refreshToken);
+        boolean isValid = tokenType.equals(TokenType.REFRESH);
+        if(!isValidToken || !isValid) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "invalid token");
+        }
 
         // TODO: reissue API 완성 - Role.ROLE_USER 는 임시값이므로 토큰으로부터 추출해서 넘겨주어야합니다.
-        ReissueResponse response = authService.reissue("토큰에서 추출한 username 넘기기", Role.ROLE_USER, request.refreshToken());
+//        ReissueResponse response = authService.reissue("토큰에서 추출한 username 넘기기", Role.ROLE_USER, request.refreshToken());
+        String username = jwtUtil.getUsername(refreshToken);
+        Role role = jwtUtil.getRole(refreshToken);
+        ReissueResponse response = authService.reissue(username, role, request.refreshToken());
 
         return ResponseEntity.ok(response);
+    }
+
+    // 헤더로부터 토큰 추출
+    private String extractBearer(HttpServletRequest request) {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+
+        if (!StringUtils.hasText(header) || !header.startsWith("Bearer ")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authorization 헤더 전송 형식이 잘못되었습니다.");
+        }
+        return header.substring(7);
     }
 }
