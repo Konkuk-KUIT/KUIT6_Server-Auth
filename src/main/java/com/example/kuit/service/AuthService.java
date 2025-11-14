@@ -3,12 +3,15 @@ package com.example.kuit.service;
 import com.example.kuit.dto.response.LoginResponse;
 import com.example.kuit.dto.response.ReissueResponse;
 import com.example.kuit.jwt.JwtUtil;
+import com.example.kuit.model.RefreshToken;
 import com.example.kuit.model.Role;
 import com.example.kuit.model.User;
 import com.example.kuit.repository.RefreshTokenRepository;
 import com.example.kuit.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -27,18 +30,35 @@ public class AuthService {
         }
 
         String accessToken = jwtUtil.generateAccessToken(username, user.role().name());
+        String refreshToken = jwtUtil.generateRefreshToken(username, user.role().name());
 
-        return LoginResponse.of(accessToken);
+        refreshTokenRepository.deleteByUsername(username);
+        refreshTokenRepository.save(new RefreshToken(username, refreshToken, jwtUtil.getExpiration(refreshToken)));
+        return LoginResponse.of(accessToken, refreshToken);
     }
 
     public ReissueResponse reissue(String username, Role role, String refreshToken) {
         // TODO: DB에 RefreshToken 존재 여부 확인 - refreshTokenRepository.findByUsername 메서드 활용
+        RefreshToken storedRefreshToken = refreshTokenRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Refresh token 없음"));
 
         // TODO: DB에 저장되어있는 토큰의 만료 여부 검사 - refresh
+        if (storedRefreshToken.isExpired()) {
+            throw new IllegalArgumentException("Refresh token 만료됨");
+        }
 
         // TODO: DB에 저장되어있는 토큰과 요청으로 받은 토큰의 동일 여부 검사
+        if (!storedRefreshToken.token().equals(refreshToken)) {
+            throw new IllegalArgumentException("Refresh token 다름");
+        }
 
         // TODO: AccessToken 재발급
-        return ReissueResponse.of("accessToken");
+        String newAccessToken = jwtUtil.generateAccessToken(username, role.name());
+        String newRefreshToken = jwtUtil.generateRefreshToken(username, role.name());
+
+        refreshTokenRepository.deleteByUsername(username);
+        refreshTokenRepository.save(new RefreshToken(username, newRefreshToken, jwtUtil.getExpiration(newRefreshToken)));
+
+        return ReissueResponse.of(newAccessToken, newRefreshToken);
     }
 }
