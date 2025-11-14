@@ -17,10 +17,10 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authInterceptor)
-                .addPathPatterns("/api/**")
+                .addPathPatterns("/api/**") //뒤에 뭐가 오든 다 포함해버린다
                 .excludePathPatterns("/api/auth/**"); // login/reissue 제외
 
         registry.addInterceptor(adminInterceptor)
-                .addPathPatterns("/api/users/admin");
+                .addPathPatterns("/api/users/admin/**");
     }
 }
