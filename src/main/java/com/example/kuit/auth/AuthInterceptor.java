@@ -1,10 +1,14 @@
 package com.example.kuit.auth;
 
 import com.example.kuit.jwt.JwtUtil;
+import com.example.kuit.model.Role;
+import com.example.kuit.model.TokenType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 @Component
@@ -26,6 +30,24 @@ public class AuthInterceptor implements HandlerInterceptor {
      */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        String token = request.getHeader("Authorization").substring(7);
+        if (!jwtUtil.validate(token)) {
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "유효하지 않은 토큰입니다.");
+            return false;
+        }
+
+        if (jwtUtil.getTokenType(token) != TokenType.ACCESS) {
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Access Token이 필요합니다.");
+            return false;
+        }
+
+        String username = jwtUtil.getUsername(token);
+        Role role = jwtUtil.getRole(token);
+
+        request.setAttribute("username", username);
+        request.setAttribute("role", role);
+
         return true;
     }
+
 }
