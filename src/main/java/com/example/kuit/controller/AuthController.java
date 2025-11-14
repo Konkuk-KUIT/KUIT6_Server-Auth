@@ -3,7 +3,9 @@ import com.example.kuit.dto.request.LoginRequest;
 import com.example.kuit.dto.request.ReissueRequest;
 import com.example.kuit.dto.response.LoginResponse;
 import com.example.kuit.dto.response.ReissueResponse;
+import com.example.kuit.jwt.JwtUtil;
 import com.example.kuit.model.Role;
+import com.example.kuit.model.TokenType;
 import com.example.kuit.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final JwtUtil jwtUtil;
 
     // POST /api/auth/login  - 로그인 API
     /**
@@ -52,10 +55,19 @@ public class AuthController {
     @PostMapping("/reissue")
     public ResponseEntity<ReissueResponse> reissue(@RequestBody ReissueRequest request) {
         // TODO: 토큰 유효성 검사 - jwtUtil.validate 메서드 활용
+        if(!jwtUtil.validate(request.refreshToken())) {
+            throw new IllegalArgumentException("유효하지 않은 토큰입니다.");
+        }
 
         // TODO: 토큰 타입 검사 - jwtUtil.getTokenType 메서드 활용
+        if(jwtUtil.getTokenType(request.refreshToken()) != TokenType.REFRESH) {
+            throw new IllegalArgumentException("REFRESHToken이 아닙니다.");
+        }
 
         // TODO: reissue API 완성 - Role.ROLE_USER 는 임시값이므로 토큰으로부터 추출해서 넘겨주어야합니다.
+        String username = jwtUtil.getUsername(request.refreshToken());
+        Role role = jwtUtil.getRole(request.refreshToken());
+
         ReissueResponse response = authService.reissue("토큰에서 추출한 username 넘기기", Role.ROLE_USER, request.refreshToken());
 
         return ResponseEntity.ok(response);

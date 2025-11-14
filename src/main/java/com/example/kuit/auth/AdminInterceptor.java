@@ -1,9 +1,14 @@
 package com.example.kuit.auth;
 
+import com.example.kuit.model.Role;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerInterceptor;
+
+import static com.example.kuit.model.Role.ROLE_ADMIN;
 
 @Component
 public class AdminInterceptor implements HandlerInterceptor {
@@ -18,6 +23,12 @@ public class AdminInterceptor implements HandlerInterceptor {
      */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        Role role = (Role) request.getAttribute("role");
+
+        if (role != ROLE_ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자 권한이 필요합니다.");
+        }
+
         return true;
     }
 }
